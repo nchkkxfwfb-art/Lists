@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Packing App 🎀</title>
+
+<style>
+body {
+    font-family: -apple-system, sans-serif;
+    margin: 0;
+    background: linear-gradient(to bottom, #ffd6e7, #ffffff);
+}
+
+.container {
+    padding: 20px;
+}
+
+h1 {
+    text-align: center;
+}
+
+input {
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid #ccc;
+    margin: 5px;
+}
+
+button {
+    padding: 10px;
+    border: none;
+    border-radius: 10px;
+    background: pink;
+    cursor: pointer;
+}
+
+.card {
+    background: white;
+    padding: 10px;
+    margin: 10px 0;
+    border-radius: 15px;
+}
+
+.category {
+    font-weight: bold;
+    color: hotpink;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Meine Listen 🎀</h1>
+
+<div id="list-view">
+    <input id="newList" placeholder="Neue Liste ✨">
+    <button onclick="addList()">➕</button>
+
+    <div id="lists"></div>
+</div>
+
+<div id="detail-view" style="display:none;">
+    <button onclick="back()">⬅️ Zurück</button>
+    <h2 id="listTitle"></h2>
+
+    <input id="itemName" placeholder="Gegenstand 💕">
+    <input id="category" placeholder="Kategorie 🏷️">
+    <button onclick="addItem()">➕</button>
+
+    <div id="suggestions"></div>
+    <div id="items"></div>
+</div>
+
+</div>
+
+<script>
+let data = JSON.parse(localStorage.getItem("packing")) || [];
+let currentList = null;
+
+const icons = {
+    "kleidung":"👗",
+    "hygiene":"🧴",
+    "technik":"💻",
+    "dokumente":"📄",
+    "reise":"✈️",
+    "kosmetik":"💄"
+};
+
+const suggestions = ["Kleidung","Hygiene","Technik","Dokumente","Reise","Kosmetik","Sonstiges"];
+
+function save() {
+    localStorage.setItem("packing", JSON.stringify(data));
+}
+
+function addList() {
+    const name = document.getElementById("newList").value;
+    if(!name) return;
+
+    data.push({name, items:[]});
+    document.getElementById("newList").value="";
+    save();
+    renderLists();
+}
+
+function renderLists() {
+    const container = document.getElementById("lists");
+    container.innerHTML="";
+
+    data.forEach((list,i)=>{
+        const div=document.createElement("div");
+        div.className="card";
+        div.innerHTML = list.name;
+        div.onclick = ()=>openList(i);
+        container.appendChild(div);
+    });
+}
+
+function openList(index) {
+    currentList = index;
+    document.getElementById("list-view").style.display="none";
+    document.getElementById("detail-view").style.display="block";
+
+    document.getElementById("listTitle").innerText = data[index].name;
+
+    renderItems();
+    renderSuggestions();
+}
+
+function back() {
+    document.getElementById("detail-view").style.display="none";
+    document.getElementById("list-view").style.display="block";
+}
+
+function addItem() {
+    const name = document.getElementById("itemName").value;
+    const cat = document.getElementById("category").value;
+
+    if(!name || !cat) return;
+
+    data[currentList].items.push({
+        name,
+        category:cat,
+        done:false
+    });
+
+    document.getElementById("itemName").value="";
+    document.getElementById("category").value="";
+    save();
+    renderItems();
+}
+
+function renderItems() {
+    const container = document.getElementById("items");
+    container.innerHTML="";
+
+    const grouped = {};
+
+    data[currentList].items.forEach((item,i)=>{
+        const cat = item.category;
+        if(!grouped[cat]) grouped[cat]=[];
+        grouped[cat].push({item,i});
+    });
+
+    for(const cat in grouped) {
+        const catDiv = document.createElement("div");
+        catDiv.innerHTML = `<div class="category">${icon(cat)} ${cat}</div>`;
+        container.appendChild(catDiv);
+
+        grouped[cat].forEach(obj=>{
+            const div=document.createElement("div");
+            div.className="card";
+            div.innerHTML = `
+                <input type="checkbox" ${obj.item.done ? "checked":""}
+                onclick="toggle(${obj.i})">
+                ${obj.item.name}
+            `;
+            container.appendChild(div);
+        });
+    }
+}
+
+function toggle(i) {
+    data[currentList].items[i].done = !data[currentList].items[i].done;
+    save();
+}
+
+function renderSuggestions() {
+    const container = document.getElementById("suggestions");
+    container.innerHTML="";
+
+    suggestions.forEach(s=>{
+        const btn=document.createElement("button");
+        btn.innerText = icon(s)+" "+s;
+        btn.onclick=()=>document.getElementById("category").value=s;
+        container.appendChild(btn);
+    });
+}
+
+function icon(cat){
+    return icons[cat.toLowerCase()] || "🎀";
+}
+
+renderLists();
+</script>
+
+</body>
+</html>
